@@ -1,8 +1,11 @@
 name: Update and publish
 
+# Each run books the next one (the "next" job below), because GitHub skips most
+# scheduled runs. The schedule is only a backup that restarts the chain if it stops.
+
 on:
   schedule:
-    - cron: "7,37 * * * *"   # every 30 minutes; GitHub often runs it late
+    - cron: "7,37 * * * *"
   workflow_dispatch:         # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -12,18 +15,29 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: site
-  cancel-in-progress: false
-
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    concurrency:
+      group: site
+      cancel-in-progress: false
+    outputs:
+      pace: ${{ steps.pace.outputs.pace }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Choose the wait before the next update
+        id: pace
+        # Weekdays 8:30 to 16:00 New York time (6:30 to 14:00 Alberta): short wait. Otherwise long.
+        run: |
+          read -r day hm <<< "$(TZ=America/New_York date '+%u %H%M')"
+          if [ "$day" -le 5 ] && [ "$((10#$hm))" -ge 830 ] && [ "$((10#$hm))" -lt 1600 ]; then
+            echo "pace=wait-short" >> "$GITHUB_OUTPUT"
+          else
+            echo "pace=wait-long" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -46,3 +60,25 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
       - uses: actions/deploy-pages@v4
         id: deploy
+
+  next:
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    # The wait is a timer on this environment (Settings > Environments), so no machine sits idle
+    environment: ${{ needs.update.outputs.pace || 'wait-long' }}
+    steps:
+      - name: Start the next update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/${{ github.repository }}/actions/workflows/update.yml"
+          newest=$(gh api "$api/runs?per_page=1" --jq '.workflow_runs[0].run_number')
+          if [ "$newest" -gt "${{ github.run_number }}" ]; then
+            echo "Run $newest is newer and will book the next one."
+          else
+            gh api -X POST "$api/dispatches" -f ref=main
+          fi

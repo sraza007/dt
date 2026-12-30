@@ -26,6 +26,7 @@ Each row is one chart, with the reasons for its moves beside it. Pick **1D, 1W, 
 3. Click **uploading an existing file**, unzip the download and drag in everything inside the folder, including `.github`. Commit.
 4. Open the **Actions** tab and watch **Update and publish**. The first run takes about 10 minutes.
 5. Your site is at `https://<your-username>.github.io/dt/`.
+6. In **Settings → Environments**, add `wait-short` with a 10-minute wait timer and `wait-long` with a 45-minute one. These set how often it updates. Without them it updates nonstop.
 
 Prices show up after the first run. Headlines fill in over several runs, newest moves first, because Google News limits how fast they can be looked up. To speed it up, use **Actions → Update and publish → Run workflow**.
 
@@ -45,9 +46,10 @@ Edit `assets.json`. Copy a line and change it:
 
 ## Know the limits
 
-- **Prices are delayed.** Updates are set for every 30 minutes, but GitHub skips most scheduled runs. Expect gaps of several hours. For fresh prices, use **Actions → Update and publish → Run workflow** (about 10 minutes). The page turns the "updated" note yellow after 3 hours. Use the live chart link before acting on anything.
+- **Prices are delayed.** Each update books the next one: about every 15 to 20 minutes on weekdays from 6:30 am to 2:00 pm Alberta time, and about hourly the rest of the time. For fresh prices sooner, use **Actions → Update and publish → Run workflow** (about 10 minutes). The page turns the "updated" note yellow after 3 hours. Use the live chart link before acting on anything.
 - **Reasons are matched automatically** from headlines. They're a likely explanation, not proof.
 - News from before 2006 isn't searched.
 - GitHub pauses scheduled updates after 60 days with no commits. Re-enable them on the Actions tab.
 - Yahoo Finance and Google News are used without an official agreement, so either could change or stop working.
 - Information only, not financial advice.
+- To stop the updates: **Actions → Update and publish → ••• → Disable workflow**, then cancel any run still waiting.

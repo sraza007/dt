@@ -46,7 +46,7 @@ Edit `assets.json`. Copy a line and change it:
 
 ## Know the limits
 
-- **Prices are delayed.** Each update books the next one: about every 15 to 20 minutes on weekdays from 6:30 am to 2:00 pm Alberta time, and about hourly the rest of the time. For fresh prices sooner, use **Actions → Update and publish → Run workflow** (about 10 minutes). The page turns the "updated" note yellow after 3 hours. Use the live chart link before acting on anything.
+- **Prices are delayed.** Each update books the next one: about every 15 to 20 minutes on weekdays from an hour before the US market opens until it closes (7:30 am to 3:00 pm Alberta time in winter, 6:30 am to 2:00 pm in summer), and about hourly the rest of the time. For fresh prices sooner, use **Actions → Update and publish → Run workflow** (about 10 minutes). The page turns the "updated" note yellow after 3 hours. Use the live chart link before acting on anything.
 - **Reasons are matched automatically** from headlines. They're a likely explanation, not proof.
 - News from before 2006 isn't searched.
 - GitHub pauses scheduled updates after 60 days with no commits. Re-enable them on the Actions tab.

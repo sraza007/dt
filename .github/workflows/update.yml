@@ -30,7 +30,7 @@ jobs:
     steps:
       - name: Choose the wait before the next update
         id: pace
-        # Weekdays 8:30 to 16:00 New York time (6:30 to 14:00 Alberta): short wait. Otherwise long.
+        # Weekdays 8:30 to 16:00 New York time: short wait. Otherwise long.
         run: |
           read -r day hm <<< "$(TZ=America/New_York date '+%u %H%M')"
           if [ "$day" -le 5 ] && [ "$((10#$hm))" -ge 830 ] && [ "$((10#$hm))" -lt 1600 ]; then

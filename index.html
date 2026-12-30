@@ -254,7 +254,8 @@ async function status() {
     const s = await r.json(), mins = Math.round((Date.now() / 1000 - s.updated) / 60);
     const ago = mins < 2 ? "just now" : mins < 90 ? `${mins} minutes ago` : `${Math.round(mins / 60)} hours ago`;
     el.classList.toggle("old", mins > 180);
-    el.textContent = `Prices updated ${ago}` + (mins > 180 ? ". Check the live charts before relying on these." : "");
+    const at = fmt(s.updated, { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+    el.textContent = `Last updated ${at} (${ago})` + (mins > 180 ? ". Check the live charts before relying on these." : "");
     return s.updated;
   } catch { el.textContent = "No data yet. The first update takes a few minutes after setup."; }
 }

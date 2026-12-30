@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --white: #FFFFFF; --sand: #EFEBE6; --orange: #E02F10; --midnight: #20183E;
+  --yellow: #FCC555; --blue: #6CCBDD; --muted: #5d5872; --line: #ddd6cd;
+  --up: #0b7a4b; --down: #b3261e;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-anchor: none; background: var(--sand); color: var(--midnight); font: 400 15px/1.5 Poppins, system-ui, sans-serif; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+header { padding: 28px 0 14px; }
+h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; }
+#status { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+#status.old { color: var(--midnight); background: var(--yellow); display: inline-block; padding: 3px 10px; border-radius: 6px; }
+
+.bar { position: sticky; top: 0; z-index: 5; background: var(--sand); border-bottom: 1px solid var(--line); padding: 10px 0; }
+.bar .wrap { display: flex; gap: 12px 24px; align-items: center; flex-wrap: wrap; }
+.ranges { display: flex; background: var(--white); border-radius: 10px; padding: 4px; }
+.ranges button { border: 0; background: none; min-width: 46px; padding: 7px 10px; border-radius: 7px; font-weight: 500; }
+.ranges button[aria-pressed=true] { background: var(--orange); color: var(--white); }
+.bar select { font: inherit; color: inherit; background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; max-width: 100%; }
+
+main { padding: 20px 0 40px; }
+.card { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); background: var(--white); border-radius: 12px; margin-bottom: 16px; min-height: 340px; }
+.chart { padding: 20px 8px 12px 22px; min-width: 0; }
+.why { padding: 20px 22px; border-left: 1px solid var(--line); min-width: 0; }
+.top { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding-right: 14px; }
+h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.tick, .price { font-family: "Geist Mono", ui-monospace, monospace; }
+.tick { color: var(--muted); font-size: 13px; }
+.price { font-size: 17px; margin-left: auto; }
+.chg { font-weight: 600; white-space: nowrap; }
+.up { color: var(--up); } .down { color: var(--down); }
+.plot { position: relative; height: 240px; margin-top: 10px; touch-action: pan-y; }
+.plot svg { display: block; width: 100%; height: 100%; }
+.plot text { font: 12px "Geist Mono", ui-monospace, monospace; fill: var(--muted); }
+.plot .n text { fill: var(--white); font: 600 12px Poppins, sans-serif; text-anchor: middle; }
+.plot .n circle { fill: var(--midnight); stroke: var(--white); stroke-width: 2; }
+.plot .n.on circle { fill: var(--orange); }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--midnight); color: var(--white); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.live { font-size: 13px; color: var(--muted); }
+
+.why h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.why ol { list-style: none; margin: 0; padding: 0; }
+.why li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 0 0 14px; }
+.num { width: 22px; height: 22px; border-radius: 50%; background: var(--midnight); color: var(--white); font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+li.on .num { background: var(--orange); }
+.when { font-size: 14px; }
+.why p { margin: 2px 0 0; font-size: 14px; }
+.why p a { text-decoration-color: var(--blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.why p a:hover { text-decoration-color: var(--orange); }
+.src, .quiet { color: var(--muted); font-size: 13px; }
+.msg { padding: 40px 22px; grid-column: 1 / -1; color: var(--muted); }
+footer { color: var(--muted); font-size: 13px; padding: 0 0 40px; }
+footer p { max-width: 75ch; }
+
+@media (max-width: 820px) {
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .why { border-left: 0; border-top: 1px solid var(--line); }
+  .chart { padding-left: 16px; } .why { padding: 16px; }
+  .ranges { width: 100%; } .ranges button { flex: 1; min-width: 0; padding: 8px 2px; }
+  .bar select { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Day Trading</h1>
+  <p id="status">Loading…</p>
+</header>
+<div class="bar"><div class="wrap">
+  <div class="ranges" role="group" aria-label="Time range"></div>
+  <select id="group" aria-label="Which charts to show"></select>
+</div></div>
+<main class="wrap" id="cards"></main>
+<footer class="wrap">
+  <p>The numbers on each chart mark the sharpest moves, and the same numbers on the right say what was reported at the time. Headlines are matched automatically, so treat them as the likely reason, not proof. Prices are delayed. Information only, not financial advice.</p>
+</footer>
+
+<script>
+const RANGES = [
+  ["1d", "1D", "today"], ["1w", "1W", "this past week"], ["1m", "1M", "this past month"], ["3m", "3M", "over 3 months"],
+  ["1y", "1Y", "over the past year"], ["5y", "5Y", "over 5 years"], ["all", "All", "since the start"],
+];
+const $ = s => document.querySelector(s);
+const saved = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const safeUrl = u => /^https:\/\//.test(u) ? esc(u) : "#";
+const money = v => "$" + v.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2 });
+const axisMoney = v => "$" + v.toLocaleString("en-CA", v >= 1000 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 4 });
+const pc = v => `<span class="chg ${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${Math.abs(v).toLocaleString("en-CA", { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 })}%</span>`;
+const fmt = (t, o) => new Date(t * 1000).toLocaleString("en-CA", o);
+const time = t => fmt(t, { hour: "numeric", minute: "2-digit" });
+// Daily and longer bars are stamped in UTC, so read their dates in UTC
+const barDate = (m) => m.bar === "1mo" ? fmt(m.t, { month: "long", year: "numeric", timeZone: "UTC" })
+  : (m.bar === "1wk" ? "Week of " : "") + fmt(m.t, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+let range = RANGES.some(r => r[0] === saved("range")) ? saved("range") : "1d";
+let assets = [];
+const docs = {};
+
+$(".ranges").innerHTML = RANGES.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join("");
+$(".ranges").onclick = e => { const k = e.target.dataset.k; if (k) { range = k; saved("range", k); renderAll(); } };
+$("#group").onchange = e => { saved("group", e.target.value); layout(); scrollTo({ top: 0 }); };
+
+function layout() {
+  const g = $("#group").value;
+  seen.disconnect();
+  $("#cards").innerHTML = assets.filter(a => !g || a.group === g)
+    .map(a => `<article class="card" data-t="${esc(a.ticker)}"><p class="msg">Loading ${esc(a.name)}…</p></article>`).join("");
+  document.querySelectorAll(".card").forEach(c => seen.observe(c));
+  renderAll();
+}
+
+// Load each chart's data only as it comes near the screen
+const seen = new IntersectionObserver(es => es.forEach(async e => {
+  if (!e.isIntersecting) return;
+  const card = e.target, t = card.dataset.t;
+  seen.unobserve(card);
+  if (!docs[t]) {
+    try {
+      const r = await fetch(`data/${encodeURIComponent(t)}.json`, { cache: "no-cache" });
+      if (!r.ok) throw 0;
+      docs[t] = await r.json();
+    } catch { card.innerHTML = `<p class="msg">No data for ${esc(t)} yet. It'll be tried again at the next update.</p>`; return; }
+  }
+  render(card);
+}), { rootMargin: "600px" });
+
+function renderAll() {
+  document.querySelectorAll(".ranges button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === range));
+  document.querySelectorAll(".card").forEach(c => docs[c.dataset.t] && render(c));
+}
+
+function render(card) {
+  const a = assets.find(x => x.ticker === card.dataset.t), d = docs[a.ticker], r = d.ranges[range];
+  const words = RANGES.find(x => x[0] === range)[2];
+  if (!r) { card.innerHTML = `<p class="msg">${esc(a.name)} doesn't have enough price history for this range.</p>`; return; }
+  const short = range !== "all" && range !== "1d" && r.t[0] - d.first < 40 * 86400 && d.first > Date.now() / 1000 - { "1w": 7, "1m": 31, "3m": 92, "1y": 366, "5y": 1827 }[range] * 86400;
+  const span = short ? "since it began trading" : a.kind === "crypto" && range === "1d" ? "in the last 24 hours" : words;
+  card.innerHTML = `
+    <div class="chart">
+      <div class="top"><h2>${esc(a.name)}</h2><span class="tick">${esc(a.ticker)}</span>
+        <span class="price">${money(d.price)}</span>${pc(r.chg)}</div>
+      <div class="plot"></div>
+      <a class="live" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tradingview)}" target="_blank" rel="noopener">Live chart on TradingView</a>
+    </div>
+    <div class="why"><h3>Why it's ${r.chg >= 0 ? "up" : "down"} ${span}</h3><ol>${range === "1d" ? today(a, r) : r.moves.map((m, i) => reason(a, m, i + 1)).join("")}</ol></div>`;
+  draw(card.querySelector(".plot"), r, card);
+  card.querySelectorAll("li[data-n]").forEach(li => {
+    li.onmouseenter = () => mark(card, li.dataset.n); li.onmouseleave = () => mark(card, null);
+  });
+}
+const mark = (card, n) => card.querySelectorAll("[data-n]").forEach(x => x.classList.toggle("on", x.dataset.n === n));
+
+function headlines(m) {
+  if (m.news === null || m.news === undefined) return `<p class="quiet">Still looking up headlines. They fill in over the next few updates.</p>`;
+  if (!m.news.length) return `<p class="quiet">No clear reason found in the news.</p>`;
+  return m.news.map(n => `<p><a href="${safeUrl(n.u)}" target="_blank" rel="noopener">${esc(n.h)}</a> <span class="src">${esc(n.s)}</span></p>`).join("");
+}
+// If the whole market moved the same way, that's part of the reason
+function market(a, m) {
+  const need = { "1d": 1, "1wk": 2.5, "1mo": 5 }[m.bar];
+  if (m.mkt == null || Math.abs(m.mkt) < need || m.mkt * m.chg <= 0) return "";
+  const when = { "1d": range === "1d" ? "" : " that day", "1wk": " that week", "1mo": " that month" }[m.bar];
+  return `<p>${a.kind === "crypto" ? "Bitcoin" : "The Nasdaq 100"} also ${m.mkt > 0 ? "rose" : "fell"} ${Math.abs(m.mkt)}%${when}, so part of this was the wider market.</p>`;
+}
+const reason = (a, m, n) => `<li data-n="${n}"><span class="num">${n}</span><div><div class="when">${barDate(m)} ${pc(m.chg)}</div>${market(a, m)}${headlines(m)}</div></li>`;
+function today(a, r) {
+  const s = r.swing, m = r.moves[0];
+  return `<li style="grid-template-columns:1fr"><div>${market(a, m)}${headlines(m)}</div></li>` +
+    (s ? `<li data-n="1"><span class="num">1</span><div><div class="when">Sharpest half hour ${pc(s.chg)}</div><p class="quiet">${time(s.from)} to ${time(s.to)}</p></div></li>` : "");
+}
+
+function draw(el, r, card) {
+  const W = el.clientWidth, H = el.clientHeight, L = 4, R = 72, T = 26, B = 24, n = r.p.length;
+  const f = range === "all" ? Math.log : v => v;           // log scale, or early years are a flat line
+  const inv = range === "all" ? Math.exp : v => v;
+  let lo = Math.min(...r.p, r.base), hi = Math.max(...r.p, r.base);
+  if (lo === hi) { lo *= .99; hi *= 1.01; }
+  const x = i => L + i / Math.max(n - 1, 1) * (W - L - R), y = v => T + (f(hi) - f(v)) / (f(hi) - f(lo)) * (H - T - B);
+  const color = r.chg >= 0 ? "var(--up)" : "var(--down)";
+  const path = r.p.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  const grid = [0, 1, 2, 3].map(k => inv(f(lo) + (f(hi) - f(lo)) * k / 3))
+    .map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - R + 8}" y="${y(v) + 4}">${axisMoney(v)}</text>`).join("");
+  const o = { "1d": { hour: "numeric", minute: "2-digit" }, "1w": { weekday: "short", day: "numeric" }, "1m": { month: "short", day: "numeric" }, "3m": { month: "short", day: "numeric" } }[range]
+    || (range === "1y" ? { month: "short", year: "numeric" } : { year: "numeric" });
+  const ticks = W < 480 ? 3 : 5;
+  const xs = Array.from({ length: ticks }, (_, k) => Math.round(k * (n - 1) / ticks)).map((i, k) => `<text x="${x(i)}" y="${H - 4}">${fmt(r.t[i], o)}</text>`).join("");
+  const pts = range === "1d" ? (r.swing ? [r.swing.i] : []) : r.moves.map(m => m.i);
+  let last = [];
+  const dots = pts.map((i, k) => {
+    let cx = Math.max(12, x(i)), cy = Math.max(12, y(r.p[i]) - 18);
+    while (last.some(([a, b]) => Math.hypot(a - cx, b - cy) < 24)) { if (cy > 34) cy -= 24; else cx += 25; }
+    last.push([cx, cy]);
+    return `<g class="n" data-n="${k + 1}"><line x1="${x(i)}" y1="${y(r.p[i])}" x2="${cx}" y2="${cy}" stroke="var(--midnight)"/><circle cx="${cx}" cy="${cy}" r="11"/><text x="${cx}" y="${cy + 4}">${k + 1}</text></g>`;
+  }).join("");
+  el.innerHTML = `<svg role="img" aria-label="Price chart, ${r.chg >= 0 ? "up" : "down"} ${Math.abs(r.chg)}%">${grid}
+    <line x1="${L}" x2="${W - R}" y1="${y(r.base)}" y2="${y(r.base)}" stroke="var(--muted)" stroke-dasharray="3 4"/>
+    <path d="${path}L${x(n - 1)} ${H - B}L${x(0)} ${H - B}Z" fill="${color}" opacity=".07"/>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    <g class="cur" visibility="hidden"><line y1="${T}" y2="${H - B}" stroke="var(--midnight)"/><circle r="4" fill="var(--midnight)"/></g>${dots}${xs}</svg><div class="tip" hidden></div>`;
+  const cur = el.querySelector(".cur"), tip = el.querySelector(".tip");
+  el.onpointermove = e => {
+    const px = e.clientX - el.getBoundingClientRect().left;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1))));
+    cur.setAttribute("visibility", "visible");
+    cur.firstChild.setAttribute("x1", x(i)); cur.firstChild.setAttribute("x2", x(i));
+    cur.lastChild.setAttribute("cx", x(i)); cur.lastChild.setAttribute("cy", y(r.p[i]));
+    const when = ["1d", "1w", "1m"].includes(range) ? fmt(r.t[i], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : fmt(r.t[i], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    tip.hidden = false; tip.textContent = `${money(r.p[i])}  ${when}`;
+    tip.style.left = Math.max(0, Math.min(x(i) - tip.offsetWidth / 2, W - tip.offsetWidth)) + "px";
+  };
+  el.onpointerleave = () => { cur.setAttribute("visibility", "hidden"); tip.hidden = true; };
+}
+
+let rz; let width = innerWidth;
+addEventListener("resize", () => { if (innerWidth === width) return; width = innerWidth; clearTimeout(rz); rz = setTimeout(renderAll, 150); });
+
+async function status() {
+  const el = $("#status");
+  try {
+    const r = await fetch("data/status.json", { cache: "no-cache" });
+    if (!r.ok) throw 0;
+    const s = await r.json(), mins = Math.round((Date.now() / 1000 - s.updated) / 60);
+    const ago = mins < 2 ? "just now" : mins < 90 ? `${mins} minutes ago` : `${Math.round(mins / 60)} hours ago`;
+    el.classList.toggle("old", mins > 180);
+    el.textContent = `Prices updated ${ago}` + (mins > 180 ? ". Check the live charts before relying on these." : "");
+    return s.updated;
+  } catch { el.textContent = "No data yet. The first update takes a few minutes after setup."; }
+}
+let current;
+// While the page is open, pick up new data when it's published
+setInterval(async () => { const u = await status(); if (u && u !== current) { current = u; for (const k in docs) delete docs[k]; document.querySelectorAll(".card").forEach(c => seen.observe(c)); } }, 5 * 60000);
+
+(async () => {
+  try { const r = await fetch("assets.json", { cache: "no-cache" }); assets = await r.json(); }
+  catch { $("#status").textContent = "The list of charts (assets.json) couldn't be loaded."; return; }
+  const groups = [...new Set(assets.map(a => a.group))];
+  $("#group").innerHTML = `<option value="">All charts</option>` + groups.map(g => `<option>${esc(g)}</option>`).join("");
+  if (groups.includes(saved("group"))) $("#group").value = saved("group");
+  layout();
+  current = await status();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+__pycache__/
+prev/
+_site/
+data/*.json

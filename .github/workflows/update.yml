@@ -1,0 +1,48 @@
+name: Update and publish
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 minutes; GitHub often runs it late
+  workflow_dispatch:         # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Test
+        run: python -m unittest discover scripts
+      - name: Get the data already on the site
+        # Headlines already found are reused, and an asset that fails keeps its last prices
+        run: |
+          mkdir -p prev
+          for f in cache $(python -c "import json;print(*[a['ticker'] for a in json.load(open('assets.json'))])"); do
+            curl -sfL -m 20 -o "prev/$f.json" "${{ steps.pages.outputs.base_url }}/data/$f.json" || true
+          done
+      - name: Fetch prices and reasons
+        run: python scripts/build_data.py assets.json data prev
+      - name: Collect the site
+        run: mkdir _site && cp -r index.html assets.json data _site/
+      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/deploy-pages@v4
+        id: deploy

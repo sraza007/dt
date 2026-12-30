@@ -56,6 +56,14 @@ class Headlines(unittest.TestCase):
         self.assertEqual([g["why"] for g in got], [True, False])
 
 
+class OtherDay(unittest.TestCase):
+    def test_names_another_day(self):
+        t = datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp()
+        self.assertTrue(b.other_day("Nvidia Stock (NVDA) Falls 1.2% (Dec 29)", t))
+        self.assertFalse(b.other_day("Bitcoin price on December 30: BTC rises", t))
+        self.assertFalse(b.other_day("Nvidia stock may fall further", t))
+
+
 class Moves(unittest.TestCase):
     def test_includes_a_move_in_the_net_direction(self):
         bars = [(0, 100), (1, 150), (2, 120), (3, 90), (4, 70), (5, 71)]
@@ -86,6 +94,16 @@ class Break(unittest.TestCase):
         finally:
             b.closes = real
         self.assertGreater(len(got["ranges"]["1d"]["p"]), 50)
+
+    def test_daily_prices_only_still_works(self):
+        rows = [(i * b.DAY, 100 + i % 7) for i in range(400)]
+        real, b.closes = b.closes, lambda y, r, i: (([], None) if i.endswith("m") else (rows, 100))
+        try:
+            got = b.build_prices({"yahoo": "GC=F", "kind": "metal", "ticker": "GOLD"}, {}, 400 * b.DAY)
+        finally:
+            b.closes = real
+        self.assertIn("1d", got["ranges"])
+        self.assertIn("1w", got["ranges"])
 
 
 class Budget(unittest.TestCase):

@@ -82,6 +82,13 @@ def score(title, source, mentions, chg):
     return s
 
 
+def other_day(title, t):
+    """True if the headline names a specific day that isn't the day of the move."""
+    d = datetime.fromtimestamp(t, timezone.utc)
+    named = re.findall(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.? (\d{1,2})\b(?!:)", title, re.I)
+    return bool(named) and not any(m[:3].lower() == d.strftime("%b").lower() and int(n) == d.day for m, n in named)
+
+
 def pick(items, mentions, chg, n=2):
     scored = [(score(i["h"], i["s"], mentions, chg), i) for i in items]
     scored = sorted((x for x in scored if x[0] > 0), key=lambda x: -x[0])
@@ -106,14 +113,19 @@ def get(url, tries=3):
         time.sleep(2 + attempt * 4)
 
 
-def closes(ysym, rng, interval):
+def closes(ysym, rng, interval, extended=False):
     """[(time, close)], previous close"""
-    q = urllib.parse.urlencode({"range": rng, "interval": interval, "includePrePost": "false"})
+    q = urllib.parse.urlencode({"range": rng, "interval": interval, "includePrePost": str(extended).lower()})
     res = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(ysym)}?{q}"))
     res = res["chart"]["result"][0]
     cl = res["indicators"]["quote"][0].get("close") or []
     rows = [(t, c) for t, c in zip(res.get("timestamp") or [], cl) if c and c > 0]
     time.sleep(0.2)
+    if not rows and not extended and interval.endswith("m"):
+        # Yahoo sometimes returns no intraday prices for gold and silver futures
+        # to GitHub's servers unless extended hours are included
+        rows, _ = closes(ysym, rng, interval, True)
+        print(f"{ysym} {rng}/{interval}: retried with extended hours, got {len(rows)}", file=sys.stderr)
     return rows, res["meta"].get("chartPreviousClose")
 
 
@@ -220,11 +232,17 @@ def build_prices(a, bench, now):
     daily, _ = closes(y, "2y", "1d")
     weekly, _ = closes(y, "5y", "1wk")
     monthly, _ = closes(y, "max", "1mo")
-    if not m5 and m15:   # futures return nothing during their daily break: use the last 23 hours
+    if not m15 and hourly:
+        m15 = [x for x in hourly if x[0] >= hourly[-1][0] - 7 * DAY]
+    if not m5 and m15:   # no 5-minute prices: use the last 23 hours of slower ones
         m5 = [x for x in m15 if x[0] >= m15[-1][0] - 23 * 3600]
         prev = m5[0][1]
-    if not m5 or len(daily) < 2:
+    if len(daily) < 2:
         raise ValueError("no prices")
+    if not m5:           # daily prices only
+        m5, prev = daily[-2:], daily[-2][1]
+    if not m15:
+        m15 = daily[-6:]
     price, first = m5[-1][1], monthly[0][0] if monthly else daily[0][0]
 
     plan = {
@@ -269,7 +287,8 @@ class News:
         key = f'{a["ticker"]}|{m["bar"]}|{day}|{"up" if m["chg"] >= 0 else "down"}'
         hit = self.used.get(key) or self.cache.get(key)
         if hit:   # apply the current headline rules to saved ones too
-            kept = [n for n in hit["news"] if score(n["h"], n["s"], a["mentions"], m["chg"]) > 0]
+            kept = [n for n in hit["news"] if score(n["h"], n["s"], a["mentions"], m["chg"]) > 0
+                    and not (m["bar"] == "1d" and other_day(n["h"], m["t"]))]
             hit = dict(hit, news=kept) if len(kept) == len(hit["news"]) or kept else None
         age = self.now - m["t"] - (0 if m["bar"] == "1d" else BAR[m["bar"]])
         # today's story is still developing; older ones settle after a few days
@@ -280,6 +299,8 @@ class News:
             try:
                 start, end = news_window(m["t"], m["bar"])
                 items = search_news(a["search"], m["chg"], start, end)
+                if m["bar"] == "1d":
+                    items = [i for i in items if not other_day(i["h"], m["t"])]
                 hit = {"at": self.now, "final": ttl is None, "news": pick(items, a["mentions"], m["chg"])}
                 time.sleep(PAUSE)
             except RateLimited:

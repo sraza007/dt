@@ -204,7 +204,7 @@ function draw(el, r, card) {
   const pts = range === "1d" ? (r.swing ? [r.swing.i] : []) : r.moves.map(m => m.i);
   let last = [];
   const dots = pts.map((i, k) => {
-    let cx = Math.max(12, x(i)), cy = Math.max(12, y(r.p[i]) - 18);
+    let cx = Math.min(Math.max(12, x(i)), W - R - 12), cy = Math.max(12, y(r.p[i]) - 18);
     while (last.some(([a, b]) => Math.hypot(a - cx, b - cy) < 24)) { if (cy > 34) cy -= 24; else cx += 25; }
     last.push([cx, cy]);
     return `<g class="n" data-n="${k + 1}"><line x1="${x(i)}" y1="${y(r.p[i])}" x2="${cx}" y2="${cy}" stroke="var(--midnight)"/><circle cx="${cx}" cy="${cy}" r="11"/><text x="${cx}" y="${cy + 4}">${k + 1}</text></g>`;

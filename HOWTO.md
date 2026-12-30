@@ -4,9 +4,7 @@ Live site: https://sraza007.github.io/dt/
 
 Each row is one chart, with the reasons for its moves beside it. Pick **1D, 1W, 1M, 3M, 1Y, 5Y or All** at the top and every chart and its reasons change together.
 
-*(These screenshots use made-up prices and headlines.)*
-
-![One-year view](docs/one-year.png)
+![One-week view](docs/one-week.jpg)
 
 ## Reading a chart
 
@@ -18,7 +16,7 @@ Each row is one chart, with the reasons for its moves beside it. Pick **1D, 1W, 
 - **All** uses a scale where equal percentage moves look equal, so the early years aren't a flat line.
 - Move your mouse over a chart to see the price at any point.
 
-![One-day view](docs/one-day.png)
+![One-day view](docs/one-day.jpg)
 
 ## Put it on GitHub (about 10 minutes)
 

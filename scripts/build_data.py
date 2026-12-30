@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 DAY = 86400
-MAX_SEARCHES = 60      # Google News searches per run; it throttles if pushed harder
+MAX_SEARCHES = 90      # Google News searches per run; it throttles if pushed harder
 PAUSE = 4              # seconds between searches
 UA = {"User-Agent": "Mozilla/5.0 (dt)"}
 BAR = {"1d": DAY, "1wk": 7 * DAY, "1mo": 31 * DAY}
@@ -32,8 +32,9 @@ JUNK = re.compile(
     r"buy (?:now|before|right now)|better buy|best .*stocks?|stocks? to (?:buy|watch)|price target history|"
     r"price (?:today|update|analysis)|live price|current price|stock quote|price chart|"
     r"could .*(?:reach|hit|soar|fall|be worth)|(?:will|by|in) (?:the end of )?20[2-4]\d\b.*\bworth|"
-    r"risk rises|what to (?:watch|know|expect)|\bvs\.? |millionaire|how much you|members of congress|company profile", re.I)
-OTHER_PERIOD = re.compile(r"\b(this year|year to date|from (?:its )?peak|in a (?:week|month|year)|past (?:week|month|year))\b", re.I)
+    r"risk rises|drops? (?:its |the )?(?:appeal|lawsuit|suit|case|plans?|support|bid|charges)|i(?:'|’)m (?:still )?buying|take profits|"
+    r"open interest|owners should|what to (?:watch|know|expect)|\bvs\.? |millionaire|how much you|members of congress|company profile", re.I)
+OTHER_PERIOD = re.compile(r"\b(this year|for the year|year to date|(?:in|ahead of) 20\d\d|from (?:its )?peak|in a (?:week|month|year)|past (?:week|month|year))\b", re.I)
 GOOD_SOURCES = re.compile(r"reuters|bloomberg|cnbc|barron|marketwatch|wsj|wall street journal|financial times|"
                           r"associated press|yahoo finance|investor's business daily|investopedia|coindesk|the block|"
                           r"kitco|axios|business insider|globe and mail|cnn|new york times", re.I)
@@ -64,6 +65,11 @@ def score(title, source, mentions, chg):
     """How well a headline explains a move. 0 or less means don't show it."""
     if JUNK.search(title) or headline_direction(title, mentions) != (1 if chg >= 0 else -1):
         return 0
+    if OTHER_PERIOD.search(title) and not re.search(r"\btoday\b", title, re.I):
+        return 0
+    pcts = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s?%", title)]
+    if pcts and min(pcts) > abs(chg) * 3 + 3:   # describes a much bigger move than this one
+        return 0
     s = 3
     if gives_cause(title, mentions):
         s += 3
@@ -71,11 +77,8 @@ def score(title, source, mentions, chg):
         s += 2
     if GOOD_SOURCES.search(source or ""):
         s += 1
-    pcts = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s?%", title)]
     if any(abs(p - abs(chg)) <= max(1.0, abs(chg) * 0.15) for p in pcts):
         s += 2
-    if OTHER_PERIOD.search(title):
-        s -= 3
     return s
 
 
@@ -186,8 +189,11 @@ def market_move(bench, t, bar):
     return pct(bench[best - 1][1], bench[best][1])
 
 
-def sharpest_swing(rows, bars=6):
-    """Largest move over `bars` consecutive 5-minute points (about 30 minutes)."""
+def sharpest_swing(rows):
+    """Largest move over about 30 minutes (points are 5 or 15 minutes apart)."""
+    if len(rows) < 2:
+        return None
+    bars = max(1, round(1800 / min(b[0] - a[0] for a, b in zip(rows, rows[1:]))))
     if len(rows) <= bars:
         return None
     i = max(range(bars, len(rows)), key=lambda i: abs(rows[i][1] / rows[i - bars][1] - 1))
@@ -214,6 +220,9 @@ def build_prices(a, bench, now):
     daily, _ = closes(y, "2y", "1d")
     weekly, _ = closes(y, "5y", "1wk")
     monthly, _ = closes(y, "max", "1mo")
+    if not m5 and m15:   # futures return nothing during their daily break: use the last 23 hours
+        m5 = [x for x in m15 if x[0] >= m15[-1][0] - 23 * 3600]
+        prev = m5[0][1]
     if not m5 or len(daily) < 2:
         raise ValueError("no prices")
     price, first = m5[-1][1], monthly[0][0] if monthly else daily[0][0]
@@ -259,6 +268,9 @@ class News:
         day = datetime.fromtimestamp(m["t"], timezone.utc).date()
         key = f'{a["ticker"]}|{m["bar"]}|{day}|{"up" if m["chg"] >= 0 else "down"}'
         hit = self.used.get(key) or self.cache.get(key)
+        if hit:   # apply the current headline rules to saved ones too
+            kept = [n for n in hit["news"] if score(n["h"], n["s"], a["mentions"], m["chg"]) > 0]
+            hit = dict(hit, news=kept) if len(kept) == len(hit["news"]) or kept else None
         age = self.now - m["t"] - (0 if m["bar"] == "1d" else BAR[m["bar"]])
         # today's story is still developing; older ones settle after a few days
         ttl = 2 * 3600 if age < 1.5 * DAY else 12 * 3600 if age < 4 * DAY else None

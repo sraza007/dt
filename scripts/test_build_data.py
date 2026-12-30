@@ -39,6 +39,15 @@ class Headlines(unittest.TestCase):
         self.assertGreater(b.score("Bitcoin Rises Ahead of Fed Minutes", "", ["Bitcoin"], 1), 6)
         self.assertGreater(b.score("Gold falls as dollar firms, traders eye Fed minutes", "Reuters", ["Gold"], -1), 6)
 
+    def test_off_target_headlines_are_dropped(self):
+        for t, who, chg in [("Meta Drops Appeal Against Italy's EUR25 Million Fine", "Meta", -2.3),
+                            ("Solana Falls 56% for the Year, Market Value Wiped Out", "Solana", -.15),
+                            ("Hyperliquid Price Gains 172% as HYPE Lifts Altcoin Returns", "Hyperliquid", .7),
+                            ("ZEC Open Interest on Hyperliquid Rises 103% From December 16 Low", "Hyperliquid", .7)]:
+            self.assertEqual(b.score(t, "", [who], chg), 0, t)
+        self.assertGreater(b.score("Oklo Is Down 5% Today and 73% This Year as Nuclear Stocks Slide", "", ["Oklo"], -3.9), 3)
+        self.assertGreater(b.score("IonQ Stock Rises 5% After S&P MidCap 400 Inclusion Announcement", "", ["IonQ"], 5.8), 6)
+
     def test_wrong_direction_is_dropped(self):
         self.assertEqual(b.score("Nvidia stock drops amid AI jitters", "CNBC", NV, 4), 0)
 
@@ -66,6 +75,17 @@ class Moves(unittest.TestCase):
         self.assertEqual(datetime.fromtimestamp(b.months_ago(now, 1), timezone.utc).date().isoformat(), "2026-02-28")
         now = datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp()
         self.assertEqual(datetime.fromtimestamp(b.months_ago(now, 12), timezone.utc).date().isoformat(), "2025-12-30")
+
+
+class Break(unittest.TestCase):
+    def test_futures_break_uses_last_prices(self):
+        rows = [(i * 900, 100 + i % 7) for i in range(400)]
+        real, b.closes = b.closes, lambda y, r, i: (([], None) if r == "1d" else (rows, 100))
+        try:
+            got = b.build_prices({"yahoo": "GC=F", "kind": "metal", "ticker": "GOLD"}, {}, 400 * 900)
+        finally:
+            b.closes = real
+        self.assertGreater(len(got["ranges"]["1d"]["p"]), 50)
 
 
 class Budget(unittest.TestCase):

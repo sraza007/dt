@@ -19,13 +19,13 @@
   {"name": "Applied Materials", "ticker": "AMAT", "group": "AI supply chain", "kind": "stock", "yahoo": "AMAT", "tradingview": "NASDAQ:AMAT", "search": "Applied Materials stock", "mentions": ["Applied Materials"]},
   {"name": "KLA", "ticker": "KLAC", "group": "AI supply chain", "kind": "stock", "yahoo": "KLAC", "tradingview": "NASDAQ:KLAC", "search": "KLA stock", "mentions": ["KLA"]},
   {"name": "Lumentum", "ticker": "LITE", "group": "AI supply chain", "kind": "stock", "yahoo": "LITE", "tradingview": "NASDAQ:LITE", "search": "Lumentum stock", "mentions": ["Lumentum"]},
-  {"name": "Semiconductor ETF", "ticker": "SMH", "group": "AI & tech funds", "kind": "stock", "yahoo": "SMH", "tradingview": "NASDAQ:SMH", "search": "semiconductor stocks", "mentions": ["semiconductor", "chip"]},
-  {"name": "Robotics & AI ETF", "ticker": "BOTZ", "group": "AI & tech funds", "kind": "stock", "yahoo": "BOTZ", "tradingview": "NASDAQ:BOTZ", "search": "robotics stocks", "mentions": ["robotics", "robot", "AI"]},
-  {"name": "AI & Tech ETF", "ticker": "AIQ", "group": "AI & tech funds", "kind": "stock", "yahoo": "AIQ", "tradingview": "NASDAQ:AIQ", "search": "AI stocks", "mentions": ["AI", "tech"]},
+  {"name": "Semiconductor ETF", "ticker": "SMH", "group": "AI & tech funds", "kind": "stock", "yahoo": "SMH", "tradingview": "NASDAQ:SMH", "search": "semiconductor stocks", "mentions": ["chip stocks", "chip shares", "chipmakers", "semiconductor stocks", "semiconductor index", "semiconductors", "chip sector"]},
+  {"name": "Robotics & AI ETF", "ticker": "BOTZ", "group": "AI & tech funds", "kind": "stock", "yahoo": "BOTZ", "tradingview": "NASDAQ:BOTZ", "search": "robotics stocks", "mentions": ["robotics stocks", "robot stocks", "robotics shares", "AI stocks"]},
+  {"name": "AI & Tech ETF", "ticker": "AIQ", "group": "AI & tech funds", "kind": "stock", "yahoo": "AIQ", "tradingview": "NASDAQ:AIQ", "search": "AI stocks", "mentions": ["AI stocks", "AI stock", "AI trade", "tech stocks", "tech shares"]},
   {"name": "Nasdaq 100", "ticker": "QQQ", "group": "AI & tech funds", "kind": "stock", "yahoo": "QQQ", "tradingview": "NASDAQ:QQQ", "search": "Nasdaq", "mentions": ["Nasdaq"]},
   {"name": "Constellation Energy", "ticker": "CEG", "group": "Powering AI", "kind": "stock", "yahoo": "CEG", "tradingview": "NASDAQ:CEG", "search": "Constellation Energy stock", "mentions": ["Constellation"]},
   {"name": "Vistra", "ticker": "VST", "group": "Powering AI", "kind": "stock", "yahoo": "VST", "tradingview": "NYSE:VST", "search": "Vistra stock", "mentions": ["Vistra"]},
-  {"name": "Uranium ETF", "ticker": "URA", "group": "Powering AI", "kind": "stock", "yahoo": "URA", "tradingview": "AMEX:URA", "search": "uranium stocks", "mentions": ["uranium", "nuclear"]},
+  {"name": "Uranium ETF", "ticker": "URA", "group": "Powering AI", "kind": "stock", "yahoo": "URA", "tradingview": "AMEX:URA", "search": "uranium stocks", "mentions": ["uranium stocks", "uranium prices", "uranium", "nuclear stocks"]},
   {"name": "Vertiv", "ticker": "VRT", "group": "Powering AI", "kind": "stock", "yahoo": "VRT", "tradingview": "NYSE:VRT", "search": "Vertiv stock", "mentions": ["Vertiv"]},
   {"name": "Oklo", "ticker": "OKLO", "group": "Powering AI", "kind": "stock", "yahoo": "OKLO", "tradingview": "NYSE:OKLO", "search": "Oklo stock", "mentions": ["Oklo"]},
   {"name": "NuScale Power", "ticker": "SMR", "group": "Powering AI", "kind": "stock", "yahoo": "SMR", "tradingview": "NYSE:SMR", "search": "NuScale Power stock", "mentions": ["NuScale"]},
@@ -35,5 +35,5 @@
   {"name": "IonQ", "ticker": "IONQ", "group": "Quantum computing", "kind": "stock", "yahoo": "IONQ", "tradingview": "NYSE:IONQ", "search": "IonQ stock", "mentions": ["IonQ"]},
   {"name": "Rigetti Computing", "ticker": "RGTI", "group": "Quantum computing", "kind": "stock", "yahoo": "RGTI", "tradingview": "NASDAQ:RGTI", "search": "Rigetti Computing stock", "mentions": ["Rigetti"]},
   {"name": "D-Wave Quantum", "ticker": "QBTS", "group": "Quantum computing", "kind": "stock", "yahoo": "QBTS", "tradingview": "NASDAQ:QBTS", "search": "D-Wave Quantum stock", "mentions": ["D-Wave"]},
-  {"name": "Quantum ETF", "ticker": "QTUM", "group": "Quantum computing", "kind": "stock", "yahoo": "QTUM", "tradingview": "NASDAQ:QTUM", "search": "quantum computing stocks", "mentions": ["quantum"]}
+  {"name": "Quantum ETF", "ticker": "QTUM", "group": "Quantum computing", "kind": "stock", "yahoo": "QTUM", "tradingview": "NASDAQ:QTUM", "search": "quantum computing stocks", "mentions": ["quantum stocks", "quantum computing stocks", "quantum shares", "quantum"]}
 ]

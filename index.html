@@ -183,7 +183,7 @@ const reason = (a, m, n) => `<li data-n="${n}"><span class="num">${n}</span><div
 function today(a, r) {
   const s = r.swing, m = r.moves[0];
   return `<li style="grid-template-columns:1fr"><div>${market(a, m)}${headlines(m)}</div></li>` +
-    (s ? `<li data-n="1"><span class="num">1</span><div><div class="when">Sharpest half hour ${pc(s.chg)}</div><p class="quiet">${time(s.from)} to ${time(s.to)}</p></div></li>` : "");
+    (s ? `<li data-n="1"><span class="num">1</span><div><div class="when">${s.to - s.from <= 2700 ? "Sharpest half hour" : "Sharpest move"} ${pc(s.chg)}</div><p class="quiet">${time(s.from)} to ${time(s.to)}</p></div></li>` : "");
 }
 
 function draw(el, r, card) {

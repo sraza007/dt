@@ -73,6 +73,11 @@ class Moves(unittest.TestCase):
         self.assertTrue(any(m["chg"] > 0 for m in got))
         self.assertEqual([m["t"] for m in got], sorted(m["t"] for m in got))
 
+    def test_swing_ignores_a_partial_last_point(self):
+        rows = [(i * 3600, 100 + i % 3) for i in range(20)]
+        sw = b.sharpest_swing(rows + [(19 * 3600 + 600, 101)])
+        self.assertLessEqual(sw["to"] - sw["from"], 3600)
+
     def test_market_move_matches_the_day(self):
         bench = [(0, 100), (b.DAY, 98), (2 * b.DAY, 99)]
         self.assertEqual(b.market_move(bench, b.DAY + 3600, "1d"), -2.0)

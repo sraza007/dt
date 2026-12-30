@@ -202,10 +202,11 @@ def market_move(bench, t, bar):
 
 
 def sharpest_swing(rows):
-    """Largest move over about 30 minutes (points are 5 or 15 minutes apart)."""
+    """Largest move over about 30 minutes, or between two points if they're further apart."""
     if len(rows) < 2:
         return None
-    bars = max(1, round(1800 / min(b[0] - a[0] for a, b in zip(rows, rows[1:]))))
+    gaps = sorted(b[0] - a[0] for a, b in zip(rows, rows[1:]))
+    bars = max(1, round(1800 / max(gaps[len(gaps) // 2], 60)))   # typical gap; the last point can be a partial one
     if len(rows) <= bars:
         return None
     i = max(range(bars, len(rows)), key=lambda i: abs(rows[i][1] / rows[i - bars][1] - 1))

@@ -45,7 +45,7 @@ Edit `assets.json`. Copy a line and change it:
 
 ## Know the limits
 
-- **Prices are delayed.** Updates are set for every 30 minutes, and GitHub often runs them late. The page turns the "updated" note yellow after 3 hours. Use the live chart link before acting on anything.
+- **Prices are delayed.** Updates are set for every 30 minutes, but GitHub skips most scheduled runs. Expect gaps of several hours. For fresh prices, use **Actions → Update and publish → Run workflow** (about 10 minutes). The page turns the "updated" note yellow after 3 hours. Use the live chart link before acting on anything.
 - **Reasons are matched automatically** from headlines. They're a likely explanation, not proof.
 - News from before 2006 isn't searched.
 - GitHub pauses scheduled updates after 60 days with no commits. Re-enable them on the Actions tab.

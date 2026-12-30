@@ -10,6 +10,7 @@ Each row is one chart, with the reasons for its moves beside it. Pick **1D, 1W, 
 
 - **Numbers on the line** mark the sharpest moves in that range. The same numbers on the right give the date, the size of the move and what was reported.
 - **Dashed line:** the starting price for that range.
+- **High and Low** under the chart are the highest and lowest prices traded in the range you picked, and when. They can sit slightly outside the line, which is drawn from closing prices.
 - **"The Nasdaq 100 also fell…"** means the whole market moved that way, so it wasn't only this stock. Crypto is compared with Bitcoin.
 - **"No clear reason found"** means no headline passed the filter. Sometimes there isn't a known reason.
 - **1D** shows today's news and the sharpest half hour of the day.

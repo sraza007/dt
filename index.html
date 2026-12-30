@@ -51,6 +51,11 @@ h2 { margin: 0; font-size: 19px; font-weight: 600; }
 .plot .n circle { fill: var(--midnight); stroke: var(--white); stroke-width: 2; }
 .plot .n.on circle { fill: var(--orange); }
 .tip { position: absolute; top: 0; pointer-events: none; background: var(--midnight); color: var(--white); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.hilo { display: flex; flex-wrap: wrap; gap: 6px 36px; margin: 12px 0 10px; }
+.hilo div { display: flex; align-items: baseline; gap: 8px; }
+.hilo dt { font-weight: 600; font-size: 14px; }
+.hilo dd { margin: 0; font: 500 15px "Geist Mono", ui-monospace, monospace; }
+.hilo .at { font: 400 13px Poppins, sans-serif; color: var(--muted); }
 .live { font-size: 13px; color: var(--muted); }
 
 .why h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
@@ -109,6 +114,15 @@ const time = t => fmt(t, { hour: "numeric", minute: "2-digit" });
 const barDate = (m) => m.bar === "1mo" ? fmt(m.t, { month: "long", year: "numeric", timeZone: "UTC" })
   : (m.bar === "1wk" ? "Week of " : "") + fmt(m.t, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
+// When the high or low happened, as precisely as this range's data allows
+const stamp = t => ({
+  "1d": () => time(t),
+  "1w": () => fmt(t, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+  "1m": () => fmt(t, { month: "short", day: "numeric" }),
+  "5y": () => "Week of " + fmt(t, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
+  "all": () => fmt(t, { month: "short", year: "numeric", timeZone: "UTC" }),
+}[range] || (() => fmt(t, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })))();
+
 let range = RANGES.some(r => r[0] === saved("range")) ? saved("range") : "1d";
 let assets = [];
 const docs = {};
@@ -157,6 +171,7 @@ function render(card) {
       <div class="top"><h2>${esc(a.name)}</h2><span class="tick">${esc(a.ticker)}</span>
         <span class="price">${money(d.price)}</span>${pc(r.chg)}</div>
       <div class="plot"></div>
+      ${r.hi == null ? "" : `<dl class="hilo"><div><dt>High</dt><dd>${money(r.hi)}</dd><dd class="at">${stamp(r.hiT)}</dd></div><div><dt>Low</dt><dd>${money(r.lo)}</dd><dd class="at">${stamp(r.loT)}</dd></div></dl>`}
       <a class="live" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tradingview)}" target="_blank" rel="noopener">Live chart on TradingView</a>
     </div>
     <div class="why"><h3>Why it's ${r.chg >= 0 ? "up" : "down"} ${span}</h3><ol>${range === "1d" ? today(a, r) : r.moves.map((m, i) => reason(a, m, i + 1)).join("")}</ol></div>`;

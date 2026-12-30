@@ -114,12 +114,14 @@ def get(url, tries=3):
 
 
 def closes(ysym, rng, interval, extended=False):
-    """[(time, close)], previous close"""
+    """[(time, close, high, low)], previous close"""
     q = urllib.parse.urlencode({"range": rng, "interval": interval, "includePrePost": str(extended).lower()})
     res = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(ysym)}?{q}"))
     res = res["chart"]["result"][0]
-    cl = res["indicators"]["quote"][0].get("close") or []
-    rows = [(t, c) for t, c in zip(res.get("timestamp") or [], cl) if c and c > 0]
+    q = res["indicators"]["quote"][0]
+    cl = q.get("close") or []
+    rows = [(t, c, max(h or c, c), min(l or c, c)) for t, c, h, l in
+            zip(res.get("timestamp") or [], cl, q.get("high") or cl, q.get("low") or cl) if c and c > 0]
     time.sleep(0.2)
     if not rows and not extended and interval.endswith("m"):
         # Yahoo sometimes returns no intraday prices for gold and silver futures
@@ -218,7 +220,12 @@ def trim(x):
 
 
 def series(rows):
-    return {"t": [r[0] for r in rows], "p": [trim(r[1]) for r in rows]}
+    """Chart points, plus the highest and lowest prices traded and when."""
+    hi = max(rows, key=lambda r: r[2] if len(r) > 2 else r[1])
+    lo = min(rows, key=lambda r: r[3] if len(r) > 2 else r[1])
+    return {"t": [r[0] for r in rows], "p": [trim(r[1]) for r in rows],
+            "hi": trim(hi[2] if len(hi) > 2 else hi[1]), "hiT": hi[0],
+            "lo": trim(lo[3] if len(lo) > 2 else lo[1]), "loT": lo[0]}
 
 
 def build_prices(a, bench, now):

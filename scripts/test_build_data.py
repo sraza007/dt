@@ -73,6 +73,10 @@ class Moves(unittest.TestCase):
         self.assertTrue(any(m["chg"] > 0 for m in got))
         self.assertEqual([m["t"] for m in got], sorted(m["t"] for m in got))
 
+    def test_high_and_low_use_traded_prices_not_closes(self):
+        got = b.series([(1, 10, 12, 9), (2, 11, 11.5, 8), (3, 10.5, 11, 10)])
+        self.assertEqual((got["hi"], got["hiT"], got["lo"], got["loT"]), (12, 1, 8, 2))
+
     def test_swing_ignores_a_partial_last_point(self):
         rows = [(i * 3600, 100 + i % 3) for i in range(20)]
         sw = b.sharpest_swing(rows + [(19 * 3600 + 600, 101)])
